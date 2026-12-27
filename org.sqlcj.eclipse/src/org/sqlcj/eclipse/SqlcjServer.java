@@ -55,7 +55,20 @@ public final class SqlcjServer extends ProcessStreamConnectionProvider {
             startProcess();
         } catch (IOException e) {
             failure = e.getMessage();
+            waitForDialog();
             throw e;
+        }
+    }
+
+    /**
+     * LSP4E 0.19.7 starts the job that shows the failure right after it has asked
+     * for the server, and not at all when the server has failed by then.
+     */
+    private static void waitForDialog() {
+        try {
+            Thread.sleep(200);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 
