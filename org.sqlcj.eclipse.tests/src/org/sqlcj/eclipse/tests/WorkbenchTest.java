@@ -7,6 +7,7 @@ import org.eclipse.core.runtime.ILogListener;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.core.runtime.preferences.ConfigurationScope;
+import org.eclipse.lsp4e.LanguageServerWrapper;
 import org.eclipse.lsp4e.LanguageServiceAccessor;
 import org.eclipse.ui.texteditor.ITextEditor;
 import org.junit.jupiter.api.AfterEach;
@@ -19,6 +20,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Stream;
 
@@ -154,13 +156,31 @@ abstract class WorkbenchTest {
     }
 
     /** What a failure tells when the server has not done its work. */
-    String serverState() throws Exception {
-        Field failure = Platform.getBundle(PLUGIN).loadClass(PLUGIN + ".SqlcjServer").getDeclaredField("failure");
+    static String serverState() throws Exception {
+        StringBuilder state = new StringBuilder(
+            "Running %s, the plugin remembers the failure %s and waits for the start %s"
+                .formatted(servers(), pluginField("SqlcjServer", "failure"), pluginField("Server", "started"))
+        );
 
-        failure.setAccessible(true);
+        for (LanguageServerWrapper server : LanguageServiceAccessor.getStartedWrappers(null, false)) {
+            Field documents = LanguageServerWrapper.class.getDeclaredField("connectedDocuments");
 
-        return "%d starts, running %s, the plugin remembers the failure %s, errors in the log %s"
-            .formatted(starts(), servers(), failure.get(null), errors);
+            documents.setAccessible(true);
+            state.append(", LSP4E has an ")
+                .append(server.isActive() ? "active" : "inactive")
+                .append(" server with ")
+                .append(((Map<?, ?>) documents.get(server)).keySet());
+        }
+
+        return state.toString();
+    }
+
+    private static Object pluginField(String type, String name) throws Exception {
+        Field field = Platform.getBundle(PLUGIN).loadClass(PLUGIN + "." + type).getDeclaredField(name);
+
+        field.setAccessible(true);
+
+        return field.get(null);
     }
 
     /**

@@ -153,7 +153,7 @@ class UnsavedTextTest extends WorkbenchTest {
         Ide.waitUntil(
             "the closed file is marked",
             () -> markers(project) == 1,
-            () -> markers(project) + " marks, " + serverState()
+            () -> markers(project) + " marks, " + starts() + " starts. " + serverState()
         );
     }
 

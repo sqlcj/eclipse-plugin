@@ -222,7 +222,11 @@ final class Ide {
 
     /** Waits until the editor shows exactly these errors. */
     static void waitForMarks(ITextEditor editor, Mark... marks) throws Exception {
-        waitUntil("the marks are " + List.of(marks), () -> marks(editor).equals(List.of(marks)), () -> marks(editor));
+        waitUntil(
+            "the marks are " + List.of(marks),
+            () -> marks(editor).equals(List.of(marks)),
+            () -> marks(editor) + ". " + WorkbenchTest.serverState()
+        );
     }
 
     /**
