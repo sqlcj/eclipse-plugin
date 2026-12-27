@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>org.sqlcj.eclipse</groupId>
+    <artifactId>parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>sqlcj for Eclipse</name>
+
+    <properties>
+        <tycho.version>5.0.4</tycho.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- The Eclipse release to build with, a file in the directory releases. -->
+        <eclipse.release>2026-03</eclipse.release>
+        <!-- The system that the tests run on. The plugin is the same for all of them. -->
+        <eclipse.os>linux</eclipse.os>
+        <eclipse.ws>gtk</eclipse.ws>
+        <eclipse.arch>x86_64</eclipse.arch>
+    </properties>
+
+    <modules>
+        <module>org.sqlcj.eclipse</module>
+        <module>org.sqlcj.eclipse.feature</module>
+        <module>org.sqlcj.eclipse.repository</module>
+    </modules>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.eclipse.tycho</groupId>
+                <artifactId>tycho-maven-plugin</artifactId>
+                <version>${tycho.version}</version>
+                <extensions>true</extensions>
+            </plugin>
+            <plugin>
+                <groupId>org.eclipse.tycho</groupId>
+                <artifactId>target-platform-configuration</artifactId>
+                <version>${tycho.version}</version>
+                <configuration>
+                    <target>
+                        <file>${maven.multiModuleProjectDirectory}/releases/${eclipse.release}.target</file>
+                    </target>
+                    <environments>
+                        <environment>
+                            <os>${eclipse.os}</os>
+                            <ws>${eclipse.ws}</ws>
+                            <arch>${eclipse.arch}</arch>
+                        </environment>
+                    </environments>
+                    <!-- Later releases have bundles that need a later Java than this plugin. -->
+                    <resolveWithExecutionEnvironmentConstraints>false</resolveWithExecutionEnvironmentConstraints>
+                </configuration>
+            </plugin>
+        </plugins>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-enforcer-plugin</artifactId>
+                    <version>3.6.3</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.eclipse.tycho</groupId>
+                    <artifactId>tycho-packaging-plugin</artifactId>
+                    <version>${tycho.version}</version>
+                    <configuration>
+                        <additionalFileSets>
+                            <fileSet>
+                                <directory>${maven.multiModuleProjectDirectory}</directory>
+                                <includes>
+                                    <include>LICENSE</include>
+                                    <include>NOTICE</include>
+                                </includes>
+                            </fileSet>
+                        </additionalFileSets>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
+
+    <profiles>
+        <profile>
+            <id>windows</id>
+            <activation>
+                <os>
+                    <family>windows</family>
+                </os>
+            </activation>
+            <properties>
+                <eclipse.os>win32</eclipse.os>
+                <eclipse.ws>win32</eclipse.ws>
+            </properties>
+        </profile>
+        <profile>
+            <id>mac</id>
+            <activation>
+                <os>
+                    <family>mac</family>
+                </os>
+            </activation>
+            <properties>
+                <eclipse.os>macosx</eclipse.os>
+                <eclipse.ws>cocoa</eclipse.ws>
+                <eclipse.arch>aarch64</eclipse.arch>
+            </properties>
+        </profile>
+        <profile>
+            <id>tests</id>
+            <activation>
+                <property>
+                    <name>!trial</name>
+                </property>
+            </activation>
+            <modules>
+                <module>org.sqlcj.eclipse.tests</module>
+            </modules>
+        </profile>
+        <profile>
+            <id>trial</id>
+            <activation>
+                <property>
+                    <name>trial</name>
+                </property>
+            </activation>
+            <modules>
+                <module>org.sqlcj.eclipse.trial</module>
+                <module>trial</module>
+            </modules>
+        </profile>
+    </profiles>
+</project>

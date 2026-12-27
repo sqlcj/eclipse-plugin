@@ -1,0 +1,10 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-SymbolicName: org.sqlcj.eclipse.trial;singleton:=true
+Bundle-Version: 0.1.0.qualifier
+Bundle-Name: Trial of sqlcj for Eclipse
+Bundle-Vendor: sqlcj
+Bundle-License: Apache-2.0
+Bundle-RequiredExecutionEnvironment: JavaSE-21
+Require-Bundle: org.eclipse.core.runtime,
+ org.eclipse.core.resources

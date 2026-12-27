@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.sqlcj.eclipse</groupId>
+        <artifactId>parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <!-- Installs the plugin in an Eclipse of its own and starts that with a copy of the sample project. -->
+    <artifactId>trial</artifactId>
+    <packaging>eclipse-repository</packaging>
+
+    <properties>
+        <trial.directory>${project.build.directory}/trial</trial.directory>
+    </properties>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.eclipse.tycho</groupId>
+                <artifactId>tycho-p2-repository-plugin</artifactId>
+                <version>${tycho.version}</version>
+                <configuration>
+                    <skipArchive>true</skipArchive>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.eclipse.tycho</groupId>
+                <artifactId>tycho-p2-director-plugin</artifactId>
+                <version>${tycho.version}</version>
+                <executions>
+                    <execution>
+                        <id>install</id>
+                        <phase>pre-integration-test</phase>
+                        <goals>
+                            <goal>director</goal>
+                        </goals>
+                        <configuration>
+                            <repositories>https://download.eclipse.org/releases/2026-03/202603111000/,${project.baseUri}target/repository/</repositories>
+                            <installIUs>org.eclipse.platform.ide,org.eclipse.jdt.feature.group,org.eclipse.tm4e.language_pack.feature.feature.group,org.sqlcj.eclipse.feature.feature.group,org.sqlcj.eclipse.trial</installIUs>
+                            <destination>${trial.directory}/eclipse</destination>
+                            <profile>trial</profile>
+                            <profileproperties>org.eclipse.update.install.features=true</profileproperties>
+                            <p2os>linux</p2os>
+                            <p2ws>gtk</p2ws>
+                            <p2arch>x86_64</p2arch>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <id>start</id>
+                        <phase>integration-test</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <macrodef name="eclipse">
+                                    <element name="arguments" implicit="true" optional="true"/>
+                                    <sequential>
+                                        <exec executable="${trial.directory}/eclipse/eclipse" failonerror="true">
+                                            <env key="HOME" value="${trial.directory}/home"/>
+                                            <env key="XDG_CONFIG_HOME" value="${trial.directory}/home/.config"/>
+                                            <env key="XDG_CACHE_HOME" value="${trial.directory}/home/.cache"/>
+                                            <env key="XDG_DATA_HOME" value="${trial.directory}/home/.local/share"/>
+                                            <arg value="-nosplash"/>
+                                            <arg value="-vm"/>
+                                            <arg value="${java.home}/bin/java"/>
+                                            <arg value="-data"/>
+                                            <arg value="${trial.directory}/workspace"/>
+                                            <arguments/>
+                                            <arg value="-vmargs"/>
+                                            <arg value="-Duser.home=${trial.directory}/home"/>
+                                        </exec>
+                                    </sequential>
+                                </macrodef>
+
+                                <mkdir dir="${trial.directory}/home"/>
+                                <delete dir="${trial.directory}/workspace"/>
+                                <sync todir="${trial.directory}/sample">
+                                    <fileset dir="${project.basedir}/../sample" defaultexcludes="false"/>
+                                </sync>
+                                <java classpath="${project.basedir}/../org.sqlcj.eclipse/server/sqlcj-language-server.jar" classname="org.sqlcj.Main" fork="true" failonerror="true">
+                                    <arg value="generate"/>
+                                    <arg value="--config"/>
+                                    <arg value="${trial.directory}/sample/sqlcj.yaml"/>
+                                </java>
+                                <eclipse>
+                                    <arg value="-application"/>
+                                    <arg value="org.sqlcj.eclipse.trial.prepare"/>
+                                    <arg value="${trial.directory}/sample"/>
+                                </eclipse>
+                                <eclipse/>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

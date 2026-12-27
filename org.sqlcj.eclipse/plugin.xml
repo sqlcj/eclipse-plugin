@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<plugin>
+
+    <!-- The language server, which LSP4E starts for the files that lead to a configuration. -->
+
+    <extension point="org.eclipse.core.contenttype.contentTypes">
+        <!-- LSP4E takes files by content type. This one is for an Eclipse without another one for SQL. -->
+        <content-type
+              id="org.sqlcj.eclipse.sql"
+              name="SQL"
+              base-type="org.eclipse.core.runtime.text"
+              file-extensions="sql"
+              priority="low"/>
+    </extension>
+
+    <extension point="org.eclipse.lsp4e.languageServer">
+        <server
+              id="org.sqlcj.eclipse.server"
+              label="sqlcj"
+              class="org.sqlcj.eclipse.SqlcjServer"
+              singleton="true"
+              markerType="org.sqlcj.eclipse.error"/>
+        <!-- SQL and YAML files have different content types in different packages of Eclipse. -->
+        <contentTypeMapping
+              id="org.sqlcj.eclipse.server"
+              contentType="org.eclipse.core.runtime.text">
+            <enabledWhen>
+                <with variable="uri">
+                    <test property="org.sqlcj.eclipse.isSent" forcePluginActivation="true"/>
+                </with>
+            </enabledWhen>
+        </contentTypeMapping>
+    </extension>
+
+    <extension id="error" name="sqlcj Error" point="org.eclipse.core.resources.markers">
+        <super type="org.eclipse.lsp4e.diagnostic"/>
+    </extension>
+
+    <extension point="org.eclipse.core.expressions.propertyTesters">
+        <propertyTester
+              id="org.sqlcj.eclipse.sent"
+              type="java.net.URI"
+              namespace="org.sqlcj.eclipse"
+              properties="isSent"
+              class="org.sqlcj.eclipse.FileTester"/>
+        <propertyTester
+              id="org.sqlcj.eclipse.generatedRepository"
+              type="org.eclipse.ui.IURIEditorInput"
+              namespace="org.sqlcj.eclipse"
+              properties="isGeneratedRepository"
+              class="org.sqlcj.eclipse.FileTester"/>
+    </extension>
+
+    <!-- The link above a generated method. -->
+
+    <extension point="org.eclipse.ui.workbench.texteditor.codeMiningProviders">
+        <codeMiningProvider
+              id="org.sqlcj.eclipse.links"
+              label="sqlcj"
+              class="org.sqlcj.eclipse.LinkProvider">
+            <enabledWhen>
+                <with variable="editorInput">
+                    <test property="org.sqlcj.eclipse.isGeneratedRepository" forcePluginActivation="true"/>
+                </with>
+            </enabledWhen>
+        </codeMiningProvider>
+    </extension>
+
+    <extension point="org.eclipse.ui.ide.editorAssociationOverride">
+        <editorAssociationOverride
+              id="org.sqlcj.eclipse.sqlEditor"
+              name="sqlcj"
+              description="Opens the SQL files of sqlcj in the Generic Code Editor instead of an SQL editor of the Data Tools"
+              class="org.sqlcj.eclipse.SqlEditorOverride"/>
+    </extension>
+
+    <extension point="org.eclipse.ui.preferencePages">
+        <page id="org.sqlcj.eclipse.settings" name="sqlcj" class="org.sqlcj.eclipse.SettingsPage"/>
+    </extension>
+
+</plugin>

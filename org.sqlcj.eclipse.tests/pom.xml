@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.sqlcj.eclipse</groupId>
+        <artifactId>parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>org.sqlcj.eclipse.tests</artifactId>
+    <packaging>eclipse-test-plugin</packaging>
+
+    <properties>
+        <ui.thread/>
+    </properties>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.eclipse.tycho</groupId>
+                <artifactId>target-platform-configuration</artifactId>
+                <version>${tycho.version}</version>
+                <configuration>
+                    <dependency-resolution>
+                        <!-- What the packages of Eclipse have, and the default editor for SQL in the one for Enterprise Java. -->
+                        <extraRequirements>
+                            <requirement>
+                                <type>eclipse-feature</type>
+                                <id>org.eclipse.platform</id>
+                                <versionRange>0.0.0</versionRange>
+                            </requirement>
+                            <requirement>
+                                <type>eclipse-feature</type>
+                                <id>org.eclipse.jdt</id>
+                                <versionRange>0.0.0</versionRange>
+                            </requirement>
+                            <requirement>
+                                <type>eclipse-feature</type>
+                                <id>org.eclipse.tm4e.language_pack.feature</id>
+                                <versionRange>0.0.0</versionRange>
+                            </requirement>
+                            <requirement>
+                                <type>eclipse-plugin</type>
+                                <id>org.eclipse.datatools.sqltools.sqlscrapbook</id>
+                                <versionRange>0.0.0</versionRange>
+                            </requirement>
+                            <requirement>
+                                <type>eclipse-plugin</type>
+                                <id>org.eclipse.datatools.sqltools.sqlbuilder</id>
+                                <versionRange>0.0.0</versionRange>
+                            </requirement>
+                        </extraRequirements>
+                    </dependency-resolution>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <id>directories</id>
+                        <phase>process-classes</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <mkdir dir="${project.build.directory}/home"/>
+                                <mkdir dir="${project.build.directory}/tmp"/>
+                                <mkdir dir="${project.build.directory}/run"/>
+                                <chmod file="${project.build.directory}/run" perm="700"/>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.eclipse.tycho</groupId>
+                <artifactId>tycho-surefire-plugin</artifactId>
+                <version>${tycho.version}</version>
+                <configuration>
+                    <useUIHarness>true</useUIHarness>
+                    <useUIThread>false</useUIThread>
+                    <product>org.eclipse.platform.ide</product>
+                    <trimStackTrace>false</trimStackTrace>
+                    <forkedProcessTimeoutInSeconds>900</forkedProcessTimeoutInSeconds>
+                    <!-- The real path of a directory, which the usual ones of macOS and Windows are not. -->
+                    <argLine>${ui.thread} -Duser.home=${project.build.directory}/home -Djava.io.tmpdir=${project.build.directory}/tmp</argLine>
+                    <systemProperties>
+                        <sqlcj.test.sample>${project.basedir}/../sample</sqlcj.test.sample>
+                    </systemProperties>
+                    <!-- Nothing of the user: not their home, and not their screen by another way. -->
+                    <environmentVariables>
+                        <HOME>${project.build.directory}/home</HOME>
+                        <XDG_RUNTIME_DIR>${project.build.directory}/run</XDG_RUNTIME_DIR>
+                        <GDK_BACKEND>x11</GDK_BACKEND>
+                        <WAYLAND_DISPLAY/>
+                        <DBUS_SESSION_BUS_ADDRESS>unix:path=/nonexistent</DBUS_SESSION_BUS_ADDRESS>
+                    </environmentVariables>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <profile>
+            <id>linux-screen</id>
+            <activation>
+                <os>
+                    <name>linux</name>
+                </os>
+            </activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-enforcer-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>virtual-screen</id>
+                                <goals>
+                                    <goal>enforce</goal>
+                                </goals>
+                                <configuration>
+                                    <rules>
+                                        <requireProperty>
+                                            <property>env.XAUTHORITY</property>
+                                            <regex>.*xvfb-run.*</regex>
+                                            <message>The tests open windows. Run them on a virtual screen: xvfb-run -a mvn verify</message>
+                                            <regexMessage>The tests open windows. Run them on a virtual screen: xvfb-run -a mvn verify</regexMessage>
+                                        </requireProperty>
+                                    </rules>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <profile>
+            <id>mac-screen</id>
+            <activation>
+                <os>
+                    <family>mac</family>
+                </os>
+            </activation>
+            <properties>
+                <!-- macOS gives windows to no other thread. -->
+                <ui.thread>-XstartOnFirstThread</ui.thread>
+            </properties>
+        </profile>
+    </profiles>
+</project>
