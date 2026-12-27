@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
@@ -150,6 +151,16 @@ abstract class WorkbenchTest {
                     : process.info().commandLine().orElse("").contains("sqlcj-language-server.jar")
             )
             .toList();
+    }
+
+    /** What a failure tells when the server has not done its work. */
+    String serverState() throws Exception {
+        Field failure = Platform.getBundle(PLUGIN).loadClass(PLUGIN + ".SqlcjServer").getDeclaredField("failure");
+
+        failure.setAccessible(true);
+
+        return "%d starts, running %s, the plugin remembers the failure %s, errors in the log %s"
+            .formatted(starts(), servers(), failure.get(null), errors);
     }
 
     /**

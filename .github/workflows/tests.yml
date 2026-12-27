@@ -64,6 +64,8 @@ jobs:
           - ubuntu-latest
           - macos-latest
           - windows-latest
+          - windows-2022
+          - windows-2025
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -115,3 +117,4 @@ jobs:
           path: |
             org.sqlcj.eclipse.tests/target/surefire-reports
             org.sqlcj.eclipse.tests/target/work/data/.metadata/.log
+          include-hidden-files: true
