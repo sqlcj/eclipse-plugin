@@ -177,7 +177,7 @@ class UnsavedTextTest extends WorkbenchTest {
 
     /** Lets another Java run the server, and waits until it does. */
     private void changeJdk(String record) throws Exception {
-        Path jdk = recordingJdk(record + "Jdk", record);
+        Path jdk = recordingJdk(record);
 
         try (Preferences preferences = Preferences.open()) {
             preferences.setJdk(jdk.toString());

@@ -45,6 +45,9 @@ abstract class WorkbenchTest {
     @TempDir
     Path directory;
 
+    /** The JDK that the plugin has at the start of each test. */
+    Path jdk;
+
     private final List<IStatus> errors = new CopyOnWriteArrayList<>();
     private final ILogListener log = (status, plugin) -> {
         if (status.getSeverity() == IStatus.ERROR) {
@@ -55,7 +58,8 @@ abstract class WorkbenchTest {
     @BeforeEach
     void prepare() throws Exception {
         Platform.addLogListener(log);
-        setJdk(recordingJdk("jdk", "starts"));
+        jdk = recordingJdk("starts");
+        setJdk(jdk);
     }
 
     @AfterEach
@@ -84,12 +88,12 @@ abstract class WorkbenchTest {
     }
 
     /** A JDK that writes a line for each start and then runs the one of the tests. */
-    Path recordingJdk(String name, String record) throws Exception {
+    Path recordingJdk(String record) throws Exception {
         Path java = Path.of(System.getProperty("java.home"), "bin", WINDOWS ? "java.exe" : "java");
 
         return WINDOWS
-            ? WindowsJava.create(directory.resolve(name), directory.resolve(record), java)
-            : jdk(name, """
+            ? WindowsJava.create(createJdk(), directory.resolve(record), java)
+            : createJdk("""
                 #!/bin/sh
                 echo started >> '%s'
                 exec '%s' "$@"
@@ -97,19 +101,28 @@ abstract class WorkbenchTest {
     }
 
     /** A JDK that only writes a line for each start. */
-    Path foreignJdk(String name, String record) throws Exception {
+    Path foreignJdk(String record) throws Exception {
         return WINDOWS
-            ? WindowsJava.create(directory.resolve(name), directory.resolve(record), null)
-            : jdk(name, "#!/bin/sh\necho started >> '%s'\n".formatted(directory.resolve(record)));
+            ? WindowsJava.create(createJdk(), directory.resolve(record), null)
+            : createJdk("#!/bin/sh\necho started >> '%s'\n".formatted(directory.resolve(record)));
     }
 
-    private Path jdk(String name, String script) throws IOException {
-        Path java = Files.createDirectories(directory.resolve(name).resolve("bin")).resolve("java");
+    /**
+     * Not in the directory of the test, which JUnit deletes: Windows can refuse to
+     * delete a program that has just ended.
+     */
+    private static Path createJdk() throws IOException {
+        return Files.createTempDirectory("jdk");
+    }
+
+    private static Path createJdk(String script) throws IOException {
+        Path home = createJdk();
+        Path java = Files.createDirectory(home.resolve("bin")).resolve("java");
 
         Files.writeString(java, script);
         Files.setPosixFilePermissions(java, PosixFilePermissions.fromString("rwx------"));
 
-        return directory.resolve(name);
+        return home;
     }
 
     static void setJdk(Path jdk) {
