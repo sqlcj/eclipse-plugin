@@ -11,7 +11,12 @@ FROM users
 WHERE emial = :email;
 ```
 
-Here `emial` is underlined, because `users` has no such column.
+Here `emial` is underlined, because `users` has no such column:
+
+![The word emial is underlined, and sqlcj asks whether email was meant](images/errors.png)
+
+New to sqlcj? The [quickstart](https://sqlcj.org/docs/latest/quickstart/) sets up
+a first project.
 
 ## Between a query and its method
 
@@ -21,6 +26,8 @@ Here `emial` is underlined, because `users` has no such column.
 - **From Java to SQL:** click **Go to SQL Query** above the method in the
   generated repository. It opens the query file with the name `FindUserByEmail`
   selected.
+
+![The link Go to SQL Query above the generated method findUserByEmail](images/link.png)
 
 Generate the code with sqlcj first, and again after you rename a query. The
 plugin does not generate it. After generating outside Eclipse, refresh the
@@ -40,9 +47,20 @@ You need no Java for the plugin. It uses the one Eclipse runs on.
 
 ## Installing
 
-Choose **Help > Install New Software**, then **Add** and **Archive**, and select
-`sqlcj-eclipse-0.1.0.zip`. Keep the update site of your Eclipse release enabled,
-because Eclipse can need LSP4E from there.
+Choose **Help > Install New Software**, enter this address in **Work with**, and
+press Enter:
+
+```text
+https://eclipse.sqlcj.org
+```
+
+Select **sqlcj** and follow the steps. Eclipse can ask whether you trust the
+plugin, because it is not signed. Keep the update site of your Eclipse release
+enabled, because Eclipse can need LSP4E from there.
+
+**Help > Check for Updates** finds later versions. To install without the address,
+download the ZIP of a [release](https://github.com/sqlcj/eclipse-plugin/releases),
+and choose it with **Add** and **Archive**.
 
 ## Settings
 
