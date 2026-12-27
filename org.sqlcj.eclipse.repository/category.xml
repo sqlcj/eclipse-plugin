@@ -3,5 +3,7 @@
     <feature id="org.sqlcj.eclipse.feature">
         <category name="sqlcj"/>
     </feature>
-    <category-def name="sqlcj" label="sqlcj"/>
+    <category-def name="sqlcj" label="sqlcj">
+        <description>See SQL errors while you type, and jump between a PostgreSQL query and its generated Java method.</description>
+    </category-def>
 </site>

@@ -2,8 +2,7 @@
 <feature id="org.sqlcj.eclipse.feature" label="sqlcj for Eclipse" version="0.1.0.qualifier" provider-name="sqlcj" plugin="org.sqlcj.eclipse">
 
     <description url="https://github.com/sqlcj/sqlcj">
-Shows the errors sqlcj finds in your PostgreSQL queries and schema while you type, before you save.
-Leads from the name of a query to its generated Java method, and back with the link Go to SQL Query above the method.
+See SQL errors while you type, and jump between a PostgreSQL query and its generated Java method.
     </description>
 
     <license url="https://www.apache.org/licenses/LICENSE-2.0">

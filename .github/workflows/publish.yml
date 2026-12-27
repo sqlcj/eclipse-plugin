@@ -1,0 +1,92 @@
+name: Publish
+
+# Started by hand, with the tag of a release. It replaces the update site, so
+# every Eclipse that knows the site gets the new version.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release tag to publish, such as v0.1.0
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  # The commit of sqlcj/sqlcj whose language server the plugin contains.
+  SQLCJ_COMMIT: 74d1549884a5c51d4627d53c3f0756cc37ae4675
+
+jobs:
+  build:
+    name: Build and test the update site
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out the release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+
+      - name: Check out sqlcj
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: sqlcj/sqlcj
+          ref: ${{ env.SQLCJ_COMMIT }}
+          path: target/sqlcj
+          persist-credentials: false
+
+      - name: Set up Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Build the language server
+        run: |
+          mvn --batch-mode --no-transfer-progress --file target/sqlcj/pom.xml \
+            -pl sqlcj-language-server -am -DskipTests package
+          mkdir -p org.sqlcj.eclipse/server
+          cp target/sqlcj/sqlcj-language-server/target/sqlcj-language-server-*.jar \
+            org.sqlcj.eclipse/server/sqlcj-language-server.jar
+
+      # Without 'clean', which would delete the checkout of sqlcj below target.
+      - name: Build and test the plugin
+        run: xvfb-run -a mvn --batch-mode --no-transfer-progress verify
+
+      - name: Assemble the site
+        run: |
+          mkdir "${RUNNER_TEMP}/site"
+          cp -R org.sqlcj.eclipse.repository/target/repository/. site/. "${RUNNER_TEMP}/site"
+
+      - name: Keep the ZIP for the GitHub release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: sqlcj-eclipse
+          path: org.sqlcj.eclipse.repository/target/sqlcj-eclipse-*.zip
+          if-no-files-found: error
+
+      - name: Keep the site for the deployment
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    name: Deploy the update site
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
