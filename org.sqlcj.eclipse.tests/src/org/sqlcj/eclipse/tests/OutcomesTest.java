@@ -43,6 +43,7 @@ class OutcomesTest extends WorkbenchTest {
     void marksLineOfAnyOtherError() throws Exception {
         ITextEditor queries = Ide.open(Ide.importProject(copySample("project")), QUERIES);
 
+        waitUntilConnected(queries);
         Ide.replace(
             queries,
             "WHERE email = :email;",

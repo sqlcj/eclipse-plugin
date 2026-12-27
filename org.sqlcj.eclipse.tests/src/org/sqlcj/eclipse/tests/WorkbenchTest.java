@@ -7,6 +7,7 @@ import org.eclipse.core.runtime.ILogListener;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.core.runtime.preferences.ConfigurationScope;
+import org.eclipse.lsp4e.LSPEclipseUtils;
 import org.eclipse.lsp4e.LanguageServerWrapper;
 import org.eclipse.lsp4e.LanguageServiceAccessor;
 import org.eclipse.ui.texteditor.ITextEditor;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
@@ -229,13 +231,32 @@ abstract class WorkbenchTest {
 
     /** Misspells the column of the query, and waits for the mark. */
     static void assertMarksWord(ITextEditor queries) throws Exception {
+        waitUntilConnected(queries);
         Ide.replace(queries, "WHERE email", "WHERE emial");
         Ide.waitForMarks(queries, new Ide.Mark(3, "emial"));
     }
 
     static void assertClearsMark(ITextEditor queries) throws Exception {
+        waitUntilConnected(queries);
         Ide.replace(queries, "WHERE emial", "WHERE email");
         Ide.waitForMarks(queries);
+    }
+
+    /**
+     * LSP4E first sends the text of an opened file and then listens for changes. A
+     * change between the two gets lost, and only the next one sends the text
+     * again. A user is not that fast, but a test is.
+     */
+    static void waitUntilConnected(ITextEditor editor) throws Exception {
+        URI uri = LSPEclipseUtils.toUri(Ide.document(editor));
+
+        Ide.waitUntil(
+            "the server has the file",
+            () -> LanguageServiceAccessor.getStartedWrappers(null, false)
+                .stream()
+                .anyMatch(server -> server.isConnectedTo(uri)),
+            WorkbenchTest::serverState
+        );
     }
 
     static void assertLeadsToQuery(ITextEditor repository, String query) throws Exception {
