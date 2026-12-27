@@ -149,11 +149,16 @@ class UnsavedTextTest extends WorkbenchTest {
         Files.writeString(queries, Files.readString(queries).replace("WHERE email", "WHERE emial"));
     }
 
-    private static void waitForMarker(IProject project) throws Exception {
+    private void waitForMarker(IProject project) throws Exception {
         Ide.waitUntil(
             "the closed file is marked",
-            () -> project.findMarkers("org.sqlcj.eclipse.error", true, IResource.DEPTH_INFINITE).length == 1
+            () -> markers(project) == 1,
+            () -> markers(project) + " marks, " + starts() + " starts. " + serverState()
         );
+    }
+
+    private static int markers(IProject project) throws Exception {
+        return project.findMarkers("org.sqlcj.eclipse.error", true, IResource.DEPTH_INFINITE).length;
     }
 
     /** Opens the marked file, and waits until the server has it. */
@@ -177,7 +182,7 @@ class UnsavedTextTest extends WorkbenchTest {
 
     /** Lets another Java run the server, and waits until it does. */
     private void changeJdk(String record) throws Exception {
-        Path jdk = recordingJdk(record + "Jdk", record);
+        Path jdk = recordingJdk(record);
 
         try (Preferences preferences = Preferences.open()) {
             preferences.setJdk(jdk.toString());

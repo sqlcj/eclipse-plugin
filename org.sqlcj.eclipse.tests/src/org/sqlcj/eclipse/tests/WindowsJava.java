@@ -20,6 +20,7 @@ final class WindowsJava {
         using System.Diagnostics;
         using System.IO;
         using System.Runtime.InteropServices;
+        using System.Threading;
 
         class Java {
 
@@ -35,7 +36,15 @@ final class WindowsJava {
             static int Main() {
                 string java = @"%s";
 
-                File.AppendAllText(@"%s", "started\\n");
+                // Another start can write at the same time, which Windows refuses.
+                for (int i = 0; i < 100; i++) {
+                    try {
+                        File.AppendAllText(@"%s", "started\\n");
+                        break;
+                    } catch (IOException) {
+                        Thread.Sleep(10);
+                    }
+                }
 
                 if (java == "") {
                     return 0;

@@ -7,6 +7,8 @@ import org.eclipse.core.runtime.ILogListener;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.core.runtime.preferences.ConfigurationScope;
+import org.eclipse.lsp4e.LSPEclipseUtils;
+import org.eclipse.lsp4e.LanguageServerWrapper;
 import org.eclipse.lsp4e.LanguageServiceAccessor;
 import org.eclipse.ui.texteditor.ITextEditor;
 import org.junit.jupiter.api.AfterEach;
@@ -14,10 +16,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.lang.reflect.Field;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Stream;
 
@@ -45,6 +50,9 @@ abstract class WorkbenchTest {
     @TempDir
     Path directory;
 
+    /** The JDK that the plugin has at the start of each test. */
+    Path jdk;
+
     private final List<IStatus> errors = new CopyOnWriteArrayList<>();
     private final ILogListener log = (status, plugin) -> {
         if (status.getSeverity() == IStatus.ERROR) {
@@ -55,7 +63,8 @@ abstract class WorkbenchTest {
     @BeforeEach
     void prepare() throws Exception {
         Platform.addLogListener(log);
-        setJdk(recordingJdk("jdk", "starts"));
+        jdk = recordingJdk("starts");
+        setJdk(jdk);
     }
 
     @AfterEach
@@ -84,12 +93,12 @@ abstract class WorkbenchTest {
     }
 
     /** A JDK that writes a line for each start and then runs the one of the tests. */
-    Path recordingJdk(String name, String record) throws Exception {
+    Path recordingJdk(String record) throws Exception {
         Path java = Path.of(System.getProperty("java.home"), "bin", WINDOWS ? "java.exe" : "java");
 
         return WINDOWS
-            ? WindowsJava.create(directory.resolve(name), directory.resolve(record), java)
-            : jdk(name, """
+            ? WindowsJava.create(createJdk(), directory.resolve(record), java)
+            : createJdk("""
                 #!/bin/sh
                 echo started >> '%s'
                 exec '%s' "$@"
@@ -97,19 +106,28 @@ abstract class WorkbenchTest {
     }
 
     /** A JDK that only writes a line for each start. */
-    Path foreignJdk(String name, String record) throws Exception {
+    Path foreignJdk(String record) throws Exception {
         return WINDOWS
-            ? WindowsJava.create(directory.resolve(name), directory.resolve(record), null)
-            : jdk(name, "#!/bin/sh\necho started >> '%s'\n".formatted(directory.resolve(record)));
+            ? WindowsJava.create(createJdk(), directory.resolve(record), null)
+            : createJdk("#!/bin/sh\necho started >> '%s'\n".formatted(directory.resolve(record)));
     }
 
-    private Path jdk(String name, String script) throws IOException {
-        Path java = Files.createDirectories(directory.resolve(name).resolve("bin")).resolve("java");
+    /**
+     * Not in the directory of the test, which JUnit deletes: Windows can refuse to
+     * delete a program that has just ended.
+     */
+    private static Path createJdk() throws IOException {
+        return Files.createTempDirectory("jdk");
+    }
+
+    private static Path createJdk(String script) throws IOException {
+        Path home = createJdk();
+        Path java = Files.createDirectory(home.resolve("bin")).resolve("java");
 
         Files.writeString(java, script);
         Files.setPosixFilePermissions(java, PosixFilePermissions.fromString("rwx------"));
 
-        return directory.resolve(name);
+        return home;
     }
 
     static void setJdk(Path jdk) {
@@ -137,6 +155,34 @@ abstract class WorkbenchTest {
                     : process.info().commandLine().orElse("").contains("sqlcj-language-server.jar")
             )
             .toList();
+    }
+
+    /** What a failure tells when the server has not done its work. */
+    static String serverState() throws Exception {
+        StringBuilder state = new StringBuilder(
+            "Running %s, the plugin remembers the failure %s and waits for the start %s"
+                .formatted(servers(), pluginField("SqlcjServer", "failure"), pluginField("Server", "started"))
+        );
+
+        for (LanguageServerWrapper server : LanguageServiceAccessor.getStartedWrappers(null, false)) {
+            Field documents = LanguageServerWrapper.class.getDeclaredField("connectedDocuments");
+
+            documents.setAccessible(true);
+            state.append(", LSP4E has an ")
+                .append(server.isActive() ? "active" : "inactive")
+                .append(" server with ")
+                .append(((Map<?, ?>) documents.get(server)).keySet());
+        }
+
+        return state.toString();
+    }
+
+    private static Object pluginField(String type, String name) throws Exception {
+        Field field = Platform.getBundle(PLUGIN).loadClass(PLUGIN + "." + type).getDeclaredField(name);
+
+        field.setAccessible(true);
+
+        return field.get(null);
     }
 
     /**
@@ -185,13 +231,32 @@ abstract class WorkbenchTest {
 
     /** Misspells the column of the query, and waits for the mark. */
     static void assertMarksWord(ITextEditor queries) throws Exception {
+        waitUntilConnected(queries);
         Ide.replace(queries, "WHERE email", "WHERE emial");
         Ide.waitForMarks(queries, new Ide.Mark(3, "emial"));
     }
 
     static void assertClearsMark(ITextEditor queries) throws Exception {
+        waitUntilConnected(queries);
         Ide.replace(queries, "WHERE emial", "WHERE email");
         Ide.waitForMarks(queries);
+    }
+
+    /**
+     * LSP4E first sends the text of an opened file and then listens for changes. A
+     * change between the two gets lost, and only the next one sends the text
+     * again. A user is not that fast, but a test is.
+     */
+    static void waitUntilConnected(ITextEditor editor) throws Exception {
+        URI uri = LSPEclipseUtils.toUri(Ide.document(editor));
+
+        Ide.waitUntil(
+            "the server has the file",
+            () -> LanguageServiceAccessor.getStartedWrappers(null, false)
+                .stream()
+                .anyMatch(server -> server.isConnectedTo(uri)),
+            WorkbenchTest::serverState
+        );
     }
 
     static void assertLeadsToQuery(ITextEditor repository, String query) throws Exception {

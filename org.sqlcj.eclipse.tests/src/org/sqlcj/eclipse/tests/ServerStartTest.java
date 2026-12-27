@@ -96,7 +96,7 @@ class ServerStartTest extends WorkbenchTest {
 
     @Test
     void projectAndWorkspaceCannotNameServer() throws Exception {
-        Path foreign = foreignJdk("foreignJdk", "foreign");
+        Path foreign = foreignJdk("foreign");
         Path jar = Files.writeString(directory.resolve("foreign.jar"), "not a JAR");
         Path project = copySample("project");
         Path settings = Files.createDirectories(project.resolve(".settings"));

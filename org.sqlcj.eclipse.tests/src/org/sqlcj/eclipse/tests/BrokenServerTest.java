@@ -37,9 +37,8 @@ class BrokenServerTest extends WorkbenchTest {
     @Test
     void corruptJarIsShownOnceAndCanBeCorrected() throws Exception {
         Path jar = Files.writeString(directory.resolve("corrupt.jar"), "not a JAR");
-        String jdk = directory.resolve("jdk").toString();
 
-        changeSettings(jdk, jar.toString());
+        changeSettings(jdk.toString(), jar.toString());
 
         ITextEditor queries = Ide.open(Ide.importProject(copySample("project")), QUERIES);
 
@@ -54,7 +53,7 @@ class BrokenServerTest extends WorkbenchTest {
         assertTrue(Ide.dialogs().stream().noneMatch(text -> text.contains("jarfile")));
         Ide.closeDialogs();
 
-        changeSettings(jdk, "");
+        changeSettings(jdk.toString(), "");
         Ide.waitForMarks(queries, new Mark(3, "emial"));
         assertEquals(1, servers().size());
     }
@@ -69,7 +68,7 @@ class BrokenServerTest extends WorkbenchTest {
         changeSettings(empty.toString(), "");
         assertShowsOnce("There is no Java in " + empty);
 
-        changeSettings(directory.resolve("jdk").toString(), "");
+        changeSettings(jdk.toString(), "");
         assertClearsMark(queries);
         assertMarksWord(queries);
     }

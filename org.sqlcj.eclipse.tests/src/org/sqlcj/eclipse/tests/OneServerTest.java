@@ -93,7 +93,7 @@ class OneServerTest extends WorkbenchTest {
 
         assertMarksWord(queries);
 
-        Path other = recordingJdk("otherJdk", "otherStarts");
+        Path other = recordingJdk("otherStarts");
 
         try (Preferences preferences = Preferences.open()) {
             preferences.setJdk(other.toString());

@@ -45,6 +45,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -66,8 +67,25 @@ final class Ide {
     /**
      * Imports a directory as a project, which stays where it is. Its name is a
      * new one, because Eclipse keeps some things of a deleted project.
+     *
+     * <p>Eclipse itself, also without the plugin, loses the location of less than
+     * one in a hundred projects that are imported this fast, and then takes an empty
+     * directory of the workspace. Such a project is imported again.
      */
     static IProject importProject(Path directory) throws Exception {
+        IProject project = importOnce(directory);
+
+        for (int i = 0; i < 5 && !IPath.fromPath(directory).equals(project.getLocation()); i++) {
+            project.delete(false, true, null);
+            project = importOnce(directory);
+        }
+
+        assertEquals(IPath.fromPath(directory), project.getLocation());
+
+        return project;
+    }
+
+    private static IProject importOnce(Path directory) throws Exception {
         IWorkspace workspace = ResourcesPlugin.getWorkspace();
         String name = directory.getFileName() + "-" + PROJECTS.incrementAndGet();
         Path file = directory.resolve(".project");
@@ -204,7 +222,11 @@ final class Ide {
 
     /** Waits until the editor shows exactly these errors. */
     static void waitForMarks(ITextEditor editor, Mark... marks) throws Exception {
-        waitUntil("the marks are " + List.of(marks), () -> marks(editor).equals(List.of(marks)), () -> marks(editor));
+        waitUntil(
+            "the marks are " + List.of(marks),
+            () -> marks(editor).equals(List.of(marks)),
+            () -> marks(editor) + ". " + WorkbenchTest.serverState()
+        );
     }
 
     /**
