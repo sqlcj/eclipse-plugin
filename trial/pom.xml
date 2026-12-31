@@ -6,7 +6,7 @@
     <parent>
         <groupId>org.sqlcj.eclipse</groupId>
         <artifactId>parent</artifactId>
-        <version>0.1.0-SNAPSHOT</version>
+        <version>0.1.1-SNAPSHOT</version>
     </parent>
 
     <!-- Installs the plugin in an Eclipse of its own and starts that with a copy of the sample project. -->

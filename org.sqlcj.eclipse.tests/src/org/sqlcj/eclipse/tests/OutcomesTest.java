@@ -40,16 +40,25 @@ class OutcomesTest extends WorkbenchTest {
     }
 
     @Test
+    void marksWordAtSyntaxError() throws Exception {
+        assertMarksInAddedQuery("SELECT *\nFROM users\nWHERE = :name;\n", new Mark(8, "="));
+    }
+
+    @Test
     void marksLineOfAnyOtherError() throws Exception {
+        assertMarksInAddedQuery("SELECT *\nFROM usres;\n", new Mark(5, "-- name: FindUserByName :optional\n"));
+    }
+
+    private void assertMarksInAddedQuery(String sql, Mark mark) throws Exception {
         ITextEditor queries = Ide.open(Ide.importProject(copySample("project")), QUERIES);
 
         waitUntilConnected(queries);
         Ide.replace(
             queries,
             "WHERE email = :email;",
-            "WHERE email = :email;\n\n-- name: FindUserByName :optional\nSELECT *\nFROM users\nWHERE = :name;\n"
+            "WHERE email = :email;\n\n-- name: FindUserByName :optional\n" + sql
         );
-        Ide.waitForMarks(queries, new Mark(5, "-- name: FindUserByName :optional\n"));
+        Ide.waitForMarks(queries, mark);
     }
 
     @Test

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<feature id="org.sqlcj.eclipse.feature" label="sqlcj for Eclipse" version="0.1.0.qualifier" provider-name="sqlcj" plugin="org.sqlcj.eclipse">
+<feature id="org.sqlcj.eclipse.feature" label="sqlcj for Eclipse" version="0.1.1.qualifier" provider-name="sqlcj" plugin="org.sqlcj.eclipse">
 
     <description url="https://github.com/sqlcj/sqlcj">
 See SQL errors while you type, and jump between a PostgreSQL query and its generated Java method.

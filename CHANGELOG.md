@@ -1,7 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
 
+- Contains sqlcj 0.2.0. Its [changelog](https://github.com/sqlcj/sqlcj/blob/master/CHANGELOG.md)
+  lists what changed.
+- Marks the exact word at a syntax error, and the line of an error in a schema file
+  or in `sqlcj.yaml`.
+- Finds a second statement in a query, and a line that is almost a `-- name:` line.
+- Shows a clear message for SQL that is nested very deeply. Before, old errors
+  stayed on the screen.
+- Has a new icon.
 - The dialog that says why the server cannot start is no longer missing now and
   then, such as after a directory without Java is set as the JDK.
 
