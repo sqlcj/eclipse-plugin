@@ -23,7 +23,7 @@ The first run downloads about 500 MB from the repository of Eclipse 2026-03, the
 oldest supported release, to Maven's cache.
 
 The installable plugin is
-`org.sqlcj.eclipse.repository/target/sqlcj-eclipse-0.1.0.zip`.
+`org.sqlcj.eclipse.repository/target/sqlcj-eclipse-0.1.1.zip`.
 
 The tests run the plugin and the real server in an Eclipse on a virtual screen.
 That one has a home directory and a workspace of its own, so your own Eclipse is

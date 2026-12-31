@@ -17,8 +17,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # The commit of sqlcj/sqlcj whose language server the plugin contains.
-  SQLCJ_COMMIT: 74d1549884a5c51d4627d53c3f0756cc37ae4675
+  # The release of sqlcj/sqlcj whose language server the plugin contains.
+  SQLCJ_TAG: refs/tags/v0.2.0
 
 jobs:
   build:
@@ -36,7 +36,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: sqlcj/sqlcj
-          ref: ${{ env.SQLCJ_COMMIT }}
+          ref: ${{ env.SQLCJ_TAG }}
           path: target/sqlcj
           persist-credentials: false
 
