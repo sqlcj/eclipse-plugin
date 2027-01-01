@@ -1,7 +1,7 @@
 Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-SymbolicName: org.sqlcj.eclipse;singleton:=true
-Bundle-Version: 0.1.1.qualifier
+Bundle-Version: 0.1.2.qualifier
 Bundle-Name: sqlcj for Eclipse
 Bundle-Vendor: sqlcj
 Bundle-License: Apache-2.0

@@ -18,7 +18,7 @@ concurrency:
 
 env:
   # The release of sqlcj/sqlcj whose language server the plugin contains.
-  SQLCJ_TAG: refs/tags/v0.2.0
+  SQLCJ_TAG: refs/tags/v0.3.0
 
 jobs:
   build:
