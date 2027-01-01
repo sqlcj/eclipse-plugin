@@ -1,7 +1,7 @@
 Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-SymbolicName: org.sqlcj.eclipse.tests
-Bundle-Version: 0.1.1.qualifier
+Bundle-Version: 0.1.2.qualifier
 Bundle-Name: Tests of sqlcj for Eclipse
 Bundle-Vendor: sqlcj
 Bundle-RequiredExecutionEnvironment: JavaSE-21
